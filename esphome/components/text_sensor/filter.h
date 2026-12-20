@@ -142,6 +142,7 @@ class ThrottleFilter : public Filter {
  protected:
   uint32_t last_input_{0};
   uint32_t min_time_between_inputs_;
+  bool has_input_{false};
 };
 
 /// Same as ThrottleFilter, but a value in `prioritized` always passes. `prioritized` is a codegen table
@@ -197,6 +198,7 @@ class TimeoutThrottleFilter : public TimeoutFilterLast {
   void send_timeout_value() override;
   const char *const *prioritized_;
   uint32_t last_input_{0};  // When the throttle stage last let a value through
+  bool has_input_{false};
 };
 
 /// Sends the configured text.

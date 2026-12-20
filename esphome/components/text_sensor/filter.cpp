@@ -94,23 +94,26 @@ bool MapFilter::new_value(std::string &value) {
 
 // Throttle
 // True when a value may pass: the period is over, or the value is in the nullptr-ended `prioritized` list
-static bool throttle_passes(uint32_t &last_input, uint32_t period, const std::string &value,
+static bool throttle_passes(uint32_t &last_input, bool &has_input, uint32_t period, const std::string &value,
                             const char *const *prioritized) {
   const uint32_t now = App.get_loop_component_start_time();
-  bool pass = last_input == 0 || now - last_input >= period;
+  bool pass = !has_input || now - last_input >= period;
   for (const char *const *p = prioritized; !pass && p != nullptr && *p != nullptr; p++)
     pass = value == *p;
-  if (pass)
+  if (pass) {
     last_input = now;
+    has_input = true;
+  }
   return pass;
 }
 
 bool ThrottleFilter::new_value(std::string &value) {
-  return throttle_passes(this->last_input_, this->min_time_between_inputs_, value, nullptr);
+  return throttle_passes(this->last_input_, this->has_input_, this->min_time_between_inputs_, value, nullptr);
 }
 
 bool ThrottleWithPriorityFilter::new_value(std::string &value) {
-  return throttle_passes(this->last_input_, this->min_time_between_inputs_, value, this->prioritized_);
+  return throttle_passes(this->last_input_, this->has_input_, this->min_time_between_inputs_, value,
+                         this->prioritized_);
 }
 
 // Timeout
@@ -143,11 +146,11 @@ bool TimeoutFilterLast::new_value(std::string &value) {
 
 bool TimeoutThrottleFilter::new_value(std::string &value) {
   TimeoutFilterLast::new_value(value);
-  return throttle_passes(this->last_input_, this->time_period_, value, this->prioritized_);
+  return throttle_passes(this->last_input_, this->has_input_, this->time_period_, value, this->prioritized_);
 }
 
 void TimeoutThrottleFilter::send_timeout_value() {
-  if (throttle_passes(this->last_input_, this->time_period_, this->last_, this->prioritized_))
+  if (throttle_passes(this->last_input_, this->has_input_, this->time_period_, this->last_, this->prioritized_))
     this->send_(this->last_.data(), this->last_.size());
 }
 

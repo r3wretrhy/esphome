@@ -38,6 +38,23 @@ TEST_F(TextFilterTest, ThrottleDropsValuesInsideThePeriod) {
   EXPECT_EQ(this->seen_, (std::vector<std::string>{"a", "c"}));
 }
 
+TEST_F(TextFilterTest, ThrottleDropsValuesAfterTimestampZero) {
+  ThrottleFilter throttle(1000);
+  this->sensor_.add_filter(&throttle);
+  this->publish_at_(0, "a");
+  this->publish_at_(500, "b");
+  this->publish_at_(1000, "c");
+  EXPECT_EQ(this->seen_, (std::vector<std::string>{"a", "c"}));
+}
+
+TEST_F(TextFilterTest, TimeoutThrottleDropsValuesAfterTimestampZero) {
+  TimeoutThrottleFilter filter(1000, nullptr);
+  this->sensor_.add_filter(&filter);
+  this->publish_at_(0, "a");
+  this->publish_at_(500, "b");
+  EXPECT_EQ(this->seen_, (std::vector<std::string>{"a"}));
+}
+
 TEST_F(TextFilterTest, PrioritizedValuePassesAtOnce) {
   ThrottleWithPriorityFilter throttle(1000, PRIORITIZED);
   this->sensor_.add_filter(&throttle);
